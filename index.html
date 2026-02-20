@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Práxis - Desafio de Inovação Uniara</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .xp-pop { animation: pop 0.3s ease-in-out; }
+        @keyframes pop { 50% { transform: scale(1.2); color: #fbbf24; } }
+        #setup-modal { backdrop-filter: blur(5px); }
+        .spin-anim { animation: spin 0.5s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .card-pop { animation: cardPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes cardPop { from { transform: scale(0.8) translateY(20px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+        .pulse-red { animation: pulseRed 1s infinite; color: #ef4444; }
+        @keyframes pulseRed { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans antialiased min-h-screen flex flex-col relative">
+
+    <div id="presentation-mode" class="fixed inset-0 z-[100] hidden bg-gray-900 text-white flex-col items-center justify-center p-8 transition-opacity">
+        <button onclick="fecharApresentacao()" class="absolute top-6 right-6 text-gray-400 hover:text-white text-2xl"><i class="fas fa-times"></i></button>
+        <img src="logo-uniara.png" alt="Uniara" class="h-20 mb-8 filter brightness-0 invert opacity-50">
+        <h1 id="pres-squad-name" class="text-5xl font-extrabold text-indigo-400 mb-2 uppercase tracking-widest">SQUAD ...</h1>
+        <p id="pres-missao" class="text-xl text-gray-400 italic mb-12 text-center max-w-3xl">Missão: ...</p>
+        
+        <div class="bg-gray-800 p-8 rounded-2xl border-2 border-gray-700 shadow-2xl mb-12 flex flex-col items-center min-w-[300px]">
+            <p class="text-sm font-bold text-gray-500 uppercase tracking-widest mb-4"><i class="fas fa-microphone mr-2"></i>Tempo de Pitch</p>
+            <div id="pitch-timer-display" class="text-9xl font-mono font-bold text-white tracking-tighter">03:00</div>
+        </div>
+        
+        <div class="flex gap-4">
+            <button onclick="iniciarPitchTimer()" class="bg-green-600 hover:bg-green-500 text-white px-8 py-4 rounded-full font-bold text-xl transition shadow-lg"><i class="fas fa-play mr-2"></i> Valendo!</button>
+            <button onclick="resetarPitchTimer()" class="bg-gray-700 hover:bg-gray-600 text-white px-8 py-4 rounded-full font-bold text-xl transition"><i class="fas fa-redo mr-2"></i></button>
+        </div>
+    </div>
+
+    <div id="setup-modal" class="fixed inset-0 bg-indigo-900 bg-opacity-80 z-50 flex items-center justify-center transition-opacity duration-300 overflow-y-auto py-10">
+        <div class="bg-white p-8 rounded-xl shadow-2xl max-w-lg w-full text-center transform transition-all m-auto">
+            <img src="logo-uniara.png" alt="Uniara" class="h-16 mx-auto mb-4">
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Sprint de Inovação</h2>
+            
+            <div class="bg-indigo-50 p-4 rounded-lg border border-indigo-100 mb-6">
+                <p class="text-sm text-indigo-800 font-bold mb-2 uppercase tracking-wide">Desafio do Squad</p>
+                <p id="desafio-sorteado" class="text-gray-700 font-medium italic mb-3">Nenhum desafio definido. Clique no botão abaixo para a roleta girar ou digite o seu.</p>
+                <textarea id="desafio-input" class="w-full p-3 border border-indigo-200 rounded text-sm hidden resize-none h-24 focus:ring-indigo-500 focus:border-indigo-500" placeholder="O desafio aparecerá aqui..."></textarea>
+                <button id="btn-roleta" onclick="sortearDesafio()" class="bg-indigo-600 text-white px-4 py-2 rounded shadow hover:bg-indigo-700 transition w-full font-bold">
+                    <i class="fas fa-dice mr-2" id="icone-dado"></i> Sortear Missão
+                </button>
+            </div>
+
+            <input type="text" id="team-name-input" class="w-full p-4 border-2 border-indigo-200 rounded-lg focus:border-indigo-500 focus:ring-0 mb-3 text-center text-xl font-bold text-gray-700 uppercase" placeholder="NOME DO SQUAD">
+            <textarea id="team-members-input" class="w-full p-3 border-2 border-indigo-100 rounded-lg focus:border-indigo-500 focus:ring-0 mb-6 text-center text-sm text-gray-600 resize-none h-16" placeholder="Nomes dos integrantes (Ex: Ana, Bruno)"></textarea>
+            
+            <button onclick="iniciarDesafio()" class="w-full bg-green-500 text-white font-bold py-4 rounded-lg hover:bg-green-600 transition shadow-lg hover:shadow-xl transform hover:-translate-y-1">INICIAR SPRINT</button>
+        </div>
+    </div>
+
+    <header class="bg-gradient-to-r from-indigo-700 to-blue-800 text-white shadow-lg sticky top-0 z-40">
+        <div class="container mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center">
+                <div class="bg-white p-1.5 rounded-lg mr-3 shadow-sm">
+                    <img src="logo-uniara.png" alt="Logo Uniara" class="h-8 w-auto">
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold leading-tight" id="display-team-name">Equipe ...</h1>
+                    <p class="text-xs text-indigo-200 font-medium tracking-wider">LABORATÓRIO PRÁXIS</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4 bg-white bg-opacity-20 px-4 py-2 rounded-full border border-white border-opacity-30">
+                <div class="flex items-center text-yellow-300 font-bold text-lg" id="xp-container">
+                    <i class="fas fa-star mr-2"></i><span id="score-display">0</span> / 500 XP
+                </div>
+                <div class="w-px h-6 bg-white bg-opacity-40"></div>
+                <div class="flex items-center text-red-200 font-mono text-lg font-bold">
+                    <i class="fas fa-stopwatch mr-2"></i><span id="timer-display">60:00</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto flex-grow flex flex-col md:flex-row mt-6 px-4 gap-6 pb-8">
+        
+        <aside class="md:w-1/4 bg-white rounded-xl shadow-sm p-5 h-fit border-t-4 border-indigo-500">
+            <h2 class="text-sm font-bold mb-4 text-gray-400 uppercase tracking-widest">A Jornada</h2>
+            <nav class="flex flex-col space-y-2">
+                <button onclick="openTab('imersao')" class="tab-btn active text-left px-4 py-3 rounded-lg bg-indigo-50 text-indigo-700 font-bold transition flex justify-between items-center" id="btn-imersao">
+                    <span>1. Imersão</span> <i class="fas fa-check-circle text-indigo-200" id="check-imersao"></i>
+                </button>
+                <button onclick="openTab('mapa')" class="tab-btn text-left px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-50 font-medium transition flex justify-between items-center" id="btn-mapa">
+                    <span>2. Empatia</span> <i class="fas fa-check-circle text-gray-200" id="check-mapa"></i>
+                </button>
+                <button onclick="openTab('insights')" class="tab-btn text-left px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-50 font-medium transition flex justify-between items-center" id="btn-insights">
+                    <span>3. Insights</span> <i class="fas fa-check-circle text-gray-200" id="check-insights"></i>
+                </button>
+                <button onclick="openTab('ideacao')" class="tab-btn text-left px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-50 font-medium transition flex justify-between items-center" id="btn-ideacao">
+                    <span>4. Ideação</span> <i class="fas fa-check-circle text-gray-200" id="check-ideacao"></i>
+                </button>
+                <button onclick="openTab('acao')" class="tab-btn text-left px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-50 font-medium transition flex justify-between items-center" id="btn-acao">
+                    <span>5. Viabilidade</span> <i class="fas fa-check-circle text-gray-200" id="check-acao"></i>
+                </button>
+                <button onclick="openTab('pitch')" class="tab-btn text-left px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-50 font-medium transition flex justify-between items-center border-l-4 border-transparent hover:border-purple-400" id="btn-pitch">
+                    <span class="text-purple-700"><i class="fas fa-rocket mr-2"></i>6. O Pitch</span> <i class="fas fa-check-circle text-gray-200" id="check-pitch"></i>
+                </button>
+            </nav>
+            
+            <hr class="my-6 border-gray-100">
+            
+            <button id="btn-exportar" onclick="exportPDF()" class="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white px-4 py-3 rounded-lg hover:from-green-600 hover:to-emerald-700 transition font-bold mb-3 shadow-md flex justify-center items-center">
+                <i class="fas fa-file-pdf mr-2 text-yellow-300"></i> Entregar Projeto
+            </button>
+            
+            <button onclick="clearData()" class="w-full border-2 border-red-100 text-red-500 px-4 py-2 rounded-lg hover:bg-red-50 transition text-sm font-semibold">
+                <i class="fas fa-skull-crossbones mr-2"></i> Resetar Tudo
+            </button>
+        </aside>
+
+        <main class="md:w-3/4 bg-white rounded-xl shadow-sm p-8">
+            
+            <div id="imersao" class="tab-content active">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h2 class="text-3xl font-extrabold text-gray-800">1. Imersão Rápida</h2>
+                        <p class="text-gray-500 mt-1">Contextualize. Onde estamos pisando? Qual é o cenário atual do desafio?</p>
+                    </div>
+                    <span class="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1 rounded-full border border-yellow-300">Valendo 50 XP</span>
+                </div>
+                <div class="bg-indigo-50 p-4 rounded-lg border-l-4 border-indigo-500 mb-6">
+                    <p class="text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1"><i class="fas fa-bullseye mr-1"></i> Nossa Missão:</p>
+                    <p id="display-missao" class="text-indigo-900 font-medium">Nenhuma missão definida.</p>
+                </div>
+                <textarea id="input-imersao" oninput="autoSave('imersao')" class="w-full h-40 p-5 bg-gray-50 border-2 border-gray-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-0 resize-none text-gray-700 text-lg transition" placeholder="Descreva o contexto, dados iniciais, o que já sabemos sobre o problema e quem são os envolvidos..."></textarea>
+            </div>
+
+            <div id="mapa" class="tab-content">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h2 class="text-3xl font-extrabold text-gray-800">2. Mapa de Empatia</h2>
+                        <p class="text-gray-500 mt-1">Coloque-se no lugar do usuário. Preencha os 4 quadrantes.</p>
+                    </div>
+                    <span class="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1 rounded-full border border-yellow-300">40 XP (10 por quadro)</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                        <label class="font-bold text-blue-800 flex items-center mb-2"><i class="fas fa-head-side-virus mr-2"></i> O que Pensa e Sente?</label>
+                        <textarea id="input-mapa-pensa" oninput="autoSave('mapa-pensa')" class="w-full h-24 p-3 rounded-lg border-gray-200 focus:border-blue-500 focus:ring-0 text-sm resize-none" placeholder="Medos, frustrações..."></textarea>
+                    </div>
+                    <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
+                        <label class="font-bold text-emerald-800 flex items-center mb-2"><i class="fas fa-eye mr-2"></i> O que Vê?</label>
+                        <textarea id="input-mapa-ve" oninput="autoSave('mapa-ve')" class="w-full h-24 p-3 rounded-lg border-gray-200 focus:border-emerald-500 focus:ring-0 text-sm resize-none" placeholder="O ambiente, amigos..."></textarea>
+                    </div>
+                    <div class="bg-amber-50 p-4 rounded-xl border border-amber-100">
+                        <label class="font-bold text-amber-800 flex items-center mb-2"><i class="fas fa-ear-listen mr-2"></i> O que Escuta?</label>
+                        <textarea id="input-mapa-escuta" oninput="autoSave('mapa-escuta')" class="w-full h-24 p-3 rounded-lg border-gray-200 focus:border-amber-500 focus:ring-0 text-sm resize-none" placeholder="O que dizem os influenciadores..."></textarea>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-xl border border-purple-100">
+                        <label class="font-bold text-purple-800 flex items-center mb-2"><i class="fas fa-comments mr-2"></i> O que Fala e Faz?</label>
+                        <textarea id="input-mapa-fala" oninput="autoSave('mapa-fala')" class="w-full h-24 p-3 rounded-lg border-gray-200 focus:border-purple-500 focus:ring-0 text-sm resize-none" placeholder="Atitude em público..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div id="insights" class="tab-content">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h2 class="text-3xl font-extrabold text-gray-800">3. Insights Profundos</h2>
+                        <p class="text-gray-500 mt-1">Sintetize as descobertas. Qual é o problema raiz?</p>
+                    </div>
+                    <span class="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1 rounded-full border border-yellow-300">Valendo 50 XP</span>
+                </div>
+                <div class="bg-indigo-50 p-4 rounded-lg mb-4 border border-indigo-100 text-indigo-800">
+                    <p class="font-bold text-sm mb-1"><i class="fas fa-lightbulb mr-1"></i>O momento "Aha!":</p>
+                    <p class="text-sm">Transforme a dor do usuário em uma declaração clara do problema que vocês vão focar em resolver.</p>
+                </div>
+                <textarea id="input-insights" oninput="autoSave('insights')" class="w-full h-40 p-5 bg-gray-50 border-2 border-gray-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-0 resize-none text-gray-700 text-lg transition" placeholder="Nós descobrimos que [Usuário] precisa de [Necessidade Real] porque [Motivo Surpreendente/Insight]..."></textarea>
+            </div>
+
+            <div id="ideacao" class="tab-content">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h2 class="text-3xl font-extrabold text-gray-800">4. Ideação</h2>
+                        <p class="text-gray-500 mt-1">Chuva de ideias! Proíbam o julgamento nesta fase.</p>
+                    </div>
+                    <div class="flex flex-col items-end gap-2">
+                        <span class="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1 rounded-full border border-yellow-300">10 XP por ideia (Max 100 XP)</span>
+                        <button onclick="puxarCarta()" class="bg-purple-600 text-white text-xs font-bold px-4 py-2 rounded-full hover:bg-purple-700 transition shadow"><i class="fas fa-magic mr-1"></i> Desbloqueio Criativo</button>
+                    </div>
+                </div>
+                
+                <div id="area-carta" class="hidden mb-6 card-pop">
+                    <div class="bg-gradient-to-r from-purple-100 to-pink-100 border-2 border-purple-300 rounded-xl p-5 relative overflow-hidden">
+                        <i class="fas fa-lightbulb absolute text-purple-200 text-6xl -right-2 -bottom-2 opacity-50"></i>
+                        <p class="text-xs font-bold text-purple-600 uppercase tracking-widest mb-1">Carta de Inovação Sorteada:</p>
+                        <p id="texto-carta" class="text-purple-900 font-bold text-lg relative z-10">...</p>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 mb-6">
+                    <input type="text" id="nova-ideia" class="flex-grow p-4 bg-gray-50 border-2 border-gray-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-0 text-lg" placeholder="Digite uma possível solução e aperte Enter...">
+                    <button onclick="addIdeia()" class="bg-indigo-600 text-white px-8 rounded-xl hover:bg-indigo-700 transition font-bold shadow-md"><i class="fas fa-bolt mr-2"></i>Gerar</button>
+                </div>
+                <ul id="lista-ideias" class="grid grid-cols-1 md:grid-cols-2 gap-3"></ul>
+            </div>
+
+            <div id="acao" class="tab-content">
+                 <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h2 class="text-3xl font-extrabold text-gray-800">5. Ação & Viabilidade</h2>
+                        <p class="text-gray-500 mt-1">A ideia para em pé? Descreva o protótipo e o modelo de negócio.</p>
+                    </div>
+                    <span class="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1 rounded-full border border-yellow-300">140 XP</span>
+                </div>
+                
+                <label class="font-bold text-gray-700 block mb-2"><i class="fas fa-cubes mr-2 text-indigo-500"></i>O Protótipo (Como funciona?)</label>
+                <textarea id="input-acao" oninput="autoSave('acao')" class="w-full h-32 p-4 bg-gray-50 border-2 border-gray-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-0 resize-none text-gray-700 mb-6 transition" placeholder="Como é o protótipo? Como testar com usuários reais?"></textarea>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-green-50 p-4 rounded-xl border border-green-200">
+                        <label class="font-bold text-green-800 text-sm block mb-2"><i class="fas fa-money-bill-wave mr-1"></i> Fonte de Receita</label>
+                        <textarea id="input-receita" oninput="autoSave('receita')" class="w-full h-20 p-2 text-sm rounded border-green-200 focus:border-green-500 focus:ring-0 resize-none" placeholder="Como isso ganha dinheiro?"></textarea>
+                    </div>
+                    <div class="bg-red-50 p-4 rounded-xl border border-red-200">
+                        <label class="font-bold text-red-800 text-sm block mb-2"><i class="fas fa-chart-line mr-1"></i> Principal Custo</label>
+                        <textarea id="input-custo" oninput="autoSave('custo')" class="w-full h-20 p-2 text-sm rounded border-red-200 focus:border-red-500 focus:ring-0 resize-none" placeholder="O que será mais caro?"></textarea>
+                    </div>
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-200">
+                        <label class="font-bold text-blue-800 text-sm block mb-2"><i class="fas fa-bullseye mr-1"></i> Métrica (KPI)</label>
+                        <textarea id="input-kpi" oninput="autoSave('kpi')" class="w-full h-20 p-2 text-sm rounded border-blue-200 focus:border-blue-500 focus:ring-0 resize-none" placeholder="Como saberemos se deu certo?"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div id="pitch" class="tab-content">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h2 class="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-indigo-600">6. O Pitch & Investidor Anjo</h2>
+                        <p class="text-gray-500 mt-1">Hora de vender a ideia. Estruture seu Discurso de Elevador.</p>
+                    </div>
+                    <span class="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1 rounded-full border border-yellow-300">Valendo 120 XP</span>
+                </div>
+                
+                <div class="bg-purple-50 p-4 rounded-lg mb-4 border border-purple-100 text-purple-800 text-sm">
+                    <strong>Estrutura de Pitch Vencedora:</strong><br>
+                    Para [Público Alvo] que tem [Problema], nossa solução é um [Produto/Serviço] que fornece [Principal Benefício]. Diferente dos concorrentes, nós [Vantagem Competitiva Injusta].
+                </div>
+                <textarea id="input-pitch" oninput="autoSave('pitch')" class="w-full h-40 p-5 bg-white border-2 border-purple-200 rounded-xl focus:bg-purple-50 focus:border-purple-500 focus:ring-0 resize-none text-gray-800 text-lg transition shadow-inner mb-6" placeholder="Escreva o Pitch Matador da equipe aqui..."></textarea>
+                
+                <div class="flex flex-col md:flex-row gap-4">
+                    <button onclick="simularInvestidor()" class="flex-1 bg-gradient-to-r from-gray-800 to-black text-white px-6 py-4 rounded-xl hover:from-black hover:to-gray-900 transition font-bold shadow-xl flex items-center justify-center group">
+                        <i class="fas fa-robot text-2xl mr-3 group-hover:text-purple-400 transition"></i> 
+                        <div class="text-left">
+                            <span class="block text-sm text-gray-400 font-normal">Feedback por IA</span>
+                            <span class="block">Consultar Investidor Anjo</span>
+                        </div>
+                    </button>
+                    
+                    <button onclick="abrirApresentacao()" class="flex-1 bg-gradient-to-r from-red-600 to-red-700 text-white px-6 py-4 rounded-xl hover:from-red-700 hover:to-red-800 transition font-bold shadow-xl flex items-center justify-center">
+                        <i class="fas fa-tv text-2xl mr-3"></i>
+                        <div class="text-left">
+                            <span class="block text-sm text-red-300 font-normal">Apresentação</span>
+                            <span class="block">Modo Shark Tank</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        const missoes = [
+            "Como o comércio local pode usar a Inteligência Artificial para otimizar suas vendas e competir com e-commerces?",
+            "Como criar um modelo de negócio inovador e escalável para um laboratório de manufatura digital (Maker Space)?",
+            "Como estruturar um plano ágil para uma startup que utiliza resíduos para criar embalagens sustentáveis?",
+            "Como uma indústria tradicional pode implementar ferramentas de gestão online para reduzir custos em 20%?",
+            "De que forma podemos reestruturar o atendimento de clínicas populares para torná-lo mais ágil com tecnologia?",
+            "Como incentivar o microempreendedorismo entre jovens usando plataformas digitais de baixo custo?",
+            "Como reduzir as filas e otimizar drasticamente a logística de atendimento da cantina nos horários de pico?"
+        ];
+
+        const cartasCriativas = [
+            "Pense ao contrário: E se o cliente pagasse para NÃO usar o serviço?",
+            "Eliminação: Resolva o problema cortando a principal funcionalidade atual.",
+            "Exagero: Como seria se você tivesse um orçamento infinito de R$ 1 Milhão?",
+            "Restrição: Resolva isso usando apenas R$ 50,00 e um celular.",
+            "Novo Modelo: E se isso não fosse um produto, mas uma assinatura online?",
+            "IA: Que parte da rotina pode ser totalmente substituída por IA generativa?",
+            "Foco no nicho: E se o público-alvo fosse apenas idosos acima de 80 anos?"
+        ];
+
+        let equipe = localStorage.getItem('dt_equipe') || '';
+        let integrantes = localStorage.getItem('dt_integrantes') || '';
+        let missaoAtual = localStorage.getItem('dt_missao') || '';
+        let pontos = 0;
+        let timerInterval;
+        let timeLeft = localStorage.getItem('dt_timer') ? parseInt(localStorage.getItem('dt_timer')) : 3600; 
+        
+        const textInputs = ['imersao', 'mapa-pensa', 'mapa-ve', 'mapa-escuta', 'mapa-fala', 'insights', 'acao', 'receita', 'custo', 'kpi', 'pitch'];
+
+        window.onload = function() {
+            if (equipe) {
+                document.getElementById('setup-modal').style.display = 'none';
+                document.getElementById('display-team-name').innerText = "Squad " + equipe;
+                document.getElementById('display-missao').innerText = missaoAtual;
+                document.getElementById('pres-squad-name').innerText = "SQUAD " + equipe;
+                document.getElementById('pres-missao').innerText = "Missão: " + missaoAtual;
+                iniciarRelogio();
+            }
+            
+            textInputs.forEach(id => {
+                let saved = localStorage.getItem('dt_' + id);
+                if (saved) document.getElementById('input-' + id).value = saved;
+            });
+            renderIdeias();
+            calcularPontos();
+            
+            document.getElementById("nova-ideia").addEventListener("keypress", function(event) {
+                if (event.key === "Enter") { event.preventDefault(); addIdeia(); }
+            });
+        };
+
+        function sortearDesafio() {
+            let btn = document.getElementById('btn-roleta');
+            let icone = document.getElementById('icone-dado');
+            let display = document.getElementById('desafio-sorteado');
+            let inputDesafio = document.getElementById('desafio-input');
+            
+            icone.classList.add('spin-anim');
+            btn.disabled = true;
+            display.innerText = "Sorteando...";
+            display.classList.remove('hidden');
+            inputDesafio.classList.add('hidden');
+            
+            setTimeout(() => {
+                icone.classList.remove('spin-anim');
+                let randomIndex = Math.floor(Math.random() * missoes.length);
+                inputDesafio.value = missoes[randomIndex];
+                
+                display.classList.add('hidden');
+                inputDesafio.classList.remove('hidden');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-dice mr-2" id="icone-dado"></i> Sortear Novamente';
+            }, 800);
+        }
+
+        function puxarCarta() {
+            let areaCarta = document.getElementById('area-carta');
+            let textoCarta = document.getElementById('texto-carta');
+            areaCarta.classList.remove('card-pop');
+            void areaCarta.offsetWidth; 
+            textoCarta.innerText = cartasCriativas[Math.floor(Math.random() * cartasCriativas.length)];
+            areaCarta.classList.remove('hidden');
+            areaCarta.classList.add('card-pop');
+        }
+
+        function iniciarDesafio() {
+            let nomeInput = document.getElementById('team-name-input').value.trim();
+            let membrosInput = document.getElementById('team-members-input').value.trim();
+            let missaoInput = document.getElementById('desafio-input').value.trim();
+            
+            if(nomeInput === "") { alert("Por favor, digite o nome do Squad!"); return; }
+            if(membrosInput === "") { alert("Por favor, preencha os nomes dos integrantes!"); return; }
+            
+            // Corrige a falha de travamento: Se esquecerem a missão, define um padrão
+            if(missaoInput === "") { 
+                missaoInput = "Desafio Livre (Definido pela equipe)"; 
+            }
+            
+            equipe = nomeInput.toUpperCase();
+            integrantes = membrosInput;
+            missaoAtual = missaoInput;
+            
+            localStorage.setItem('dt_equipe', equipe);
+            localStorage.setItem('dt_integrantes', integrantes);
+            localStorage.setItem('dt_missao', missaoAtual);
+            
+            // Atualiza a tela sem usar location.reload() para evitar congelamento
+            document.getElementById('display-team-name').innerText = "Squad " + equipe;
+            document.getElementById('display-missao').innerText = missaoAtual;
+            document.getElementById('pres-squad-name').innerText = "SQUAD " + equipe;
+            document.getElementById('pres-missao').innerText = "Missão: " + missaoAtual;
+            
+            // Animação suave para fechar a tela inicial
+            document.getElementById('setup-modal').style.opacity = '0';
+            setTimeout(() => { 
+                document.getElementById('setup-modal').style.display = 'none'; 
+                iniciarRelogio();
+            }, 300);
+        }
+
+        function iniciarRelogio() {
+            timerInterval = setInterval(() => {
+                if(timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    document.getElementById('timer-display').innerText = "ESGOTADO";
+                    document.getElementById('timer-display').classList.replace('text-red-200', 'text-red-500');
+                    return;
+                }
+                timeLeft--;
+                localStorage.setItem('dt_timer', timeLeft);
+                let m = Math.floor(timeLeft / 60);
+                let s = timeLeft % 60;
+                document.getElementById('timer-display').innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        function openTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-50', 'text-indigo-700', 'font-bold');
+                btn.classList.add('text-gray-600');
+            });
+            document.getElementById(tabName).classList.add('active');
+            let activeBtn = document.getElementById('btn-' + tabName);
+            activeBtn.classList.remove('text-gray-600');
+            activeBtn.classList.add('bg-indigo-50', 'text-indigo-700', 'font-bold');
+        }
+
+        let typingTimer;
+        function autoSave(id) {
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(() => {
+                localStorage.setItem('dt_' + id, document.getElementById('input-' + id).value);
+                calcularPontos();
+            }, 500);
+        }
+
+        let ideias = JSON.parse(localStorage.getItem('dt_ideias')) || [];
+        function addIdeia() {
+            let input = document.getElementById('nova-ideia');
+            if (input.value.trim() !== "") {
+                ideias.push(input.value);
+                localStorage.setItem('dt_ideias', JSON.stringify(ideias));
+                input.value = "";
+                renderIdeias();
+                calcularPontos();
+            }
+        }
+        function removeIdeia(index) {
+            ideias.splice(index, 1);
+            localStorage.setItem('dt_ideias', JSON.stringify(ideias));
+            renderIdeias();
+            calcularPontos();
+        }
+        function renderIdeias() {
+            let lista = document.getElementById('lista-ideias');
+            lista.innerHTML = "";
+            ideias.forEach((ideia, index) => {
+                lista.innerHTML += `
+                    <li class="flex justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                        <span class="text-gray-700 font-medium">${ideia}</span>
+                        <button onclick="removeIdeia(${index})" class="text-gray-400 hover:text-red-500 transition"><i class="fas fa-trash"></i></button>
+                    </li>
+                `;
+            });
+        }
+
+        function calcularPontos() {
+            let xpAntigo = pontos;
+            pontos = 0;
+
+            const chk = (id, lengthRequerido, pts) => {
+                let text = document.getElementById('input-' + id).value.trim();
+                if (text.length >= lengthRequerido) { pontos += pts; return true; }
+                return false;
+            };
+
+            let i1 = chk('imersao', 30, 50);
+            document.getElementById('check-imersao').className = `fas fa-check-circle ${i1 ? 'text-green-500' : 'text-indigo-200'}`;
+
+            let m1 = chk('mapa-pensa', 15, 10);
+            let m2 = chk('mapa-ve', 15, 10);
+            let m3 = chk('mapa-escuta', 15, 10);
+            let m4 = chk('mapa-fala', 15, 10);
+            document.getElementById('check-mapa').className = `fas fa-check-circle ${(m1&&m2&&m3&&m4) ? 'text-green-500' : 'text-gray-200'}`;
+
+            let in1 = chk('insights', 30, 50);
+            document.getElementById('check-insights').className = `fas fa-check-circle ${in1 ? 'text-green-500' : 'text-gray-200'}`;
+
+            pontos += Math.min(ideias.length * 10, 100);
+            document.getElementById('check-ideacao').className = `fas fa-check-circle ${ideias.length >= 5 ? 'text-green-500' : 'text-gray-200'}`;
+
+            let a1 = chk('acao', 40, 50);
+            let a2 = chk('receita', 15, 30);
+            let a3 = chk('custo', 15, 30);
+            let a4 = chk('kpi', 15, 30);
+            document.getElementById('check-acao').className = `fas fa-check-circle ${(a1&&a2&&a3&&a4) ? 'text-green-500' : 'text-gray-200'}`;
+
+            let p1 = chk('pitch', 50, 120);
+            document.getElementById('check-pitch').className = `fas fa-check-circle ${p1 ? 'text-green-500' : 'text-gray-200'}`;
+
+            if(pontos !== xpAntigo) {
+                document.getElementById('score-display').innerText = pontos;
+                let c = document.getElementById('xp-container');
+                c.classList.remove('xp-pop'); void c.offsetWidth; c.classList.add('xp-pop');
+            }
+        }
+
+        function simularInvestidor() {
+            let problema = document.getElementById('input-insights').value.trim();
+            let solucao = document.getElementById('input-acao').value.trim();
+            let receita = document.getElementById('input-receita').value.trim();
+            let pitch = document.getElementById('input-pitch').value.trim();
+
+            if (!problema || !solucao || !pitch) {
+                alert("Calma lá! Preencha as abas de Insights, Viabilidade e Pitch primeiro para o Investidor avaliar.");
+                return;
+            }
+
+            let promptMagico = `Atue como um investidor anjo severo mas construtivo do programa Shark Tank. Sou um aluno de Administração e nossa equipe criou um projeto de inovação.
+
+* Nossa Missão Original: ${missaoAtual}
+* O Problema Raiz Encontrado: ${problema}
+* Nossa Solução/Protótipo: ${solucao}
+* Como vamos ganhar dinheiro: ${receita || 'Não definido'}
+* Nosso Pitch de Vendas: ${pitch}
+
+Por favor, nos dê um feedback direto contendo:
+1. Os 2 maiores pontos fortes da ideia (viabilidade e mercado).
+2. Os 3 maiores buracos, falhas ou riscos no nosso modelo de negócio.
+3. Uma pergunta matadora que não pensamos para nos deixar em saia justa.
+4. Uma nota final de 0 a 10 para a maturidade do projeto.`;
+
+            navigator.clipboard.writeText(promptMagico).then(() => {
+                alert("✨ PROMPT CRIADO E COPIADO! ✨\n\nNós vamos abrir o Google Gemini em uma nova aba para você agora.\n\nPasso final: Clique na barra de mensagem do Gemini e aperte 'Ctrl+V' (ou botão direito > Colar) para colar o desafio e receber a avaliação do Investidor Anjo!");
+                window.open('https://gemini.google.com/app', '_blank');
+            }).catch(err => {
+                alert("Erro ao copiar. Seu navegador pode ter bloqueado a ação.");
+            });
+        }
+
+        let pitchTimer;
+        let pitchTimeLeft = 180;
+
+        function abrirApresentacao() {
+            document.getElementById('presentation-mode').classList.remove('hidden');
+            document.getElementById('presentation-mode').classList.add('flex');
+            resetarPitchTimer();
+        }
+
+        function fecharApresentacao() {
+            document.getElementById('presentation-mode').classList.add('hidden');
+            document.getElementById('presentation-mode').classList.remove('flex');
+            clearInterval(pitchTimer);
+        }
+
+        function iniciarPitchTimer() {
+            clearInterval(pitchTimer);
+            let display = document.getElementById('pitch-timer-display');
+            display.classList.remove('pulse-red');
+            
+            pitchTimer = setInterval(() => {
+                if(pitchTimeLeft <= 0) {
+                    clearInterval(pitchTimer);
+                    display.innerText = "00:00";
+                    display.classList.add('pulse-red');
+                    return;
+                }
+                pitchTimeLeft--;
+                let m = Math.floor(pitchTimeLeft / 60);
+                let s = pitchTimeLeft % 60;
+                display.innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                
+                if (pitchTimeLeft <= 30) {
+                    display.classList.add('text-red-500');
+                }
+            }, 1000);
+        }
+
+        function exportPDF() {
+            calcularPontos();
+            const getT = (id) => localStorage.getItem('dt_' + id) || '<i>Não preenchido</i>';
+            const membros = localStorage.getItem('dt_integrantes') || 'Nomes não informados';
+            const missaoPdf = localStorage.getItem('dt_missao') || 'Desafio livre';
+            
+            let ideiasHTML = ideias.length > 0 ? ideias.map(i => `<li style="margin-bottom: 5px;">${i}</li>`).join('') : '<li>Nenhuma ideia registrada</li>';
+
+            const relatorio = document.createElement('div');
+            relatorio.innerHTML = `
+                <div style="font-family: Arial, sans-serif; padding: 40px; color: #1f2937;">
+                    <div style="text-align: center; border-bottom: 3px solid #4f46e5; padding-bottom: 20px; margin-bottom: 30px; background-color: #f8fafc; border-radius: 10px; padding: 20px;">
+                        <img src="logo-uniara.png" alt="Uniara" style="height: 60px; margin: 0 auto 15px auto; display: block;">
+                        <h1 style="color: #3730a3; margin: 0; font-size: 26px; text-transform: uppercase;">SQUAD: ${equipe}</h1>
+                        <p style="color: #4b5563; font-size: 14px; margin-top: 10px;"><strong>Integrantes:</strong> ${membros}</p>
+                        <div style="margin-top: 15px; padding: 15px; background: #e0e7ff; border-radius: 8px; text-align: left;">
+                            <strong style="color: #3730a3; font-size: 12px; text-transform: uppercase;">Desafio / Missão:</strong><br>
+                            <span style="color: #1e3a8a; font-size: 14px;">${missaoPdf}</span>
+                        </div>
+                        <div style="margin-top: 20px;">
+                            <span style="background-color: #fef08a; color: #854d0e; padding: 8px 16px; border-radius: 20px; font-weight: bold; font-size: 18px; border: 2px solid #facc15;">
+                                SCORE: ${pontos} / 500 XP
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <h2 style="color: #4f46e5; font-size: 18px; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px;">1. Imersão Rápida</h2>
+                    <p style="background: #f9fafb; padding: 10px; border-radius: 5px;">${getT('imersao').replace(/\n/g, '<br>')}</p>
+
+                    <h2 style="color: #4f46e5; font-size: 18px; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px; margin-top: 20px;">2. Mapa de Empatia</h2>
+                    <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                        <tr>
+                            <td style="width: 50%; border: 1px solid #d1d5db; padding: 10px; vertical-align: top; background: #eff6ff;"><strong>Pensa e Sente:</strong><br>${getT('mapa-pensa').replace(/\n/g, '<br>')}</td>
+                            <td style="width: 50%; border: 1px solid #d1d5db; padding: 10px; vertical-align: top; background: #ecfdf5;"><strong>Vê:</strong><br>${getT('mapa-ve').replace(/\n/g, '<br>')}</td>
+                        </tr>
+                        <tr>
+                            <td style="width: 50%; border: 1px solid #d1d5db; padding: 10px; vertical-align: top; background: #fffbeb;"><strong>Escuta:</strong><br>${getT('mapa-escuta').replace(/\n/g, '<br>')}</td>
+                            <td style="width: 50%; border: 1px solid #d1d5db; padding: 10px; vertical-align: top; background: #faf5ff;"><strong>Fala e Faz:</strong><br>${getT('mapa-fala').replace(/\n/g, '<br>')}</td>
+                        </tr>
+                    </table>
+
+                    <h2 style="color: #4f46e5; font-size: 18px; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px;">3. Insights Profundos</h2>
+                    <p style="background: #f9fafb; padding: 10px; border-radius: 5px;">${getT('insights').replace(/\n/g, '<br>')}</p>
+
+                    <h2 style="color: #4f46e5; font-size: 18px; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px; margin-top: 20px;">4. Ideação (${ideias.length})</h2>
+                    <ul style="background: #f9fafb; padding: 15px 15px 15px 35px; border-radius: 5px; margin: 0;">${ideiasHTML}</ul>
+
+                    <h2 style="color: #4f46e5; font-size: 18px; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px; margin-top: 20px;">5. Viabilidade (Modelo de Negócio)</h2>
+                    <p style="background: #f9fafb; padding: 10px; border-radius: 5px; margin-bottom: 10px;"><strong>Protótipo/Ação:</strong><br>${getT('acao').replace(/\n/g, '<br>')}</p>
+                    <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                        <tr>
+                            <td style="width: 33%; border: 1px solid #d1d5db; padding: 10px; background: #f0fdf4;"><strong>Receita:</strong><br>${getT('receita').replace(/\n/g, '<br>')}</td>
+                            <td style="width: 33%; border: 1px solid #d1d5db; padding: 10px; background: #fef2f2;"><strong>Custo Principal:</strong><br>${getT('custo').replace(/\n/g, '<br>')}</td>
+                            <td style="width: 33%; border: 1px solid #d1d5db; padding: 10px; background: #eff6ff;"><strong>Métrica (KPI):</strong><br>${getT('kpi').replace(/\n/g, '<br>')}</td>
+                        </tr>
+                    </table>
+
+                    <h2 style="color: #4f46e5; font-size: 18px; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px; margin-top: 20px;">6. O Pitch Final</h2>
+                    <p style="background: #f9fafb; padding: 10px; border-radius: 5px;">${getT('pitch').replace(/\n/g, '<br>')}</p>
+                </div>
+            `;
+
+            const opt = { 
+                margin: 10, 
+                filename: `Squad_${equipe}_${pontos}XP.pdf`, 
+                image: { type: 'jpeg', quality: 0.98 }, 
+                html2canvas: { scale: 2 }, 
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } 
+            };
+            
+            let btn = document.getElementById('btn-exportar');
+            let ori = btn.innerHTML;
+            btn.innerHTML = "<i class='fas fa-spinner fa-spin mr-2'></i> Gerando...";
+            
+            html2pdf().set(opt).from(relatorio).save()
+                .then(() => { btn.innerHTML = ori; })
+                .catch(err => { 
+                    alert("Ops! O PDF falhou. Para resolver, publique o app na internet (GitHub Pages) ou tente gerar sem a logo.");
+                    btn.innerHTML = ori; 
+                });
+        }
+
+        function clearData() {
+            if(confirm("ALERTA: Isso vai apagar todo o projeto! Tem certeza?")) {
+                localStorage.clear(); location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
